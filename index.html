@@ -18,9 +18,25 @@ input,select,textarea{background:#0d1729;border:1px solid #30415d;color:var(--te
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px}.field label{font-size:12px;color:#a8b7cc}.field.full{grid-column:1/-1}.field input,.field select,.field textarea{width:100%}.modal{position:fixed;inset:0;background:#030713c9;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.show{display:flex}.modal-box{background:#121c30;border:1px solid #34445f;border-radius:16px;padding:22px;width:min(680px,100%);max-height:90vh;overflow:auto}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h2{margin:0;font-size:19px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.muted{color:var(--muted)}.split{display:flex;justify-content:space-between;gap:12px;align-items:center}.mini{font-size:11px;color:var(--muted)}.profit-box{background:#102c27;border:1px solid #245e4b;padding:13px;border-radius:10px;margin-top:12px}.profit-box strong{font-size:22px;color:var(--green)}.below-min{border-color:#a94b58!important;background:#351d29!important;color:#ff9aaa!important}.good-margin{color:var(--green)}.notice{background:#1b2a40;border:1px solid #344b67;border-radius:10px;padding:12px;color:#bacbe0;font-size:12px;margin-bottom:15px}
 @media(max-width:900px){.app{grid-template-columns:1fr}.side{height:auto;position:relative;padding:12px}.brand{padding:4px 8px 10px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:8px}.side-note{display:none}main{padding:18px}.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi-value{font-size:20px}.card{padding:13px}.top{align-items:flex-start;flex-direction:column}h1{font-size:23px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+
+#authGate{position:fixed;inset:0;z-index:20;background:#080d19;display:flex;align-items:center;justify-content:center;padding:20px}
+#authGate .auth-card{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px}
+#authGate h2{margin:0 0 8px;font-size:22px}#authGate p{color:var(--muted);font-size:13px}
+#authGate .field{margin:14px 0}#authGate .field input{width:100%}
+#authStatus{min-height:20px;margin-top:12px;color:var(--yellow);font-size:12px}
+#accountInfo{font-size:11px;color:var(--muted);align-self:center;max-width:180px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+<div id="authGate"><div class="auth-card">
+<div class="brand">◈ LOGI<span>FINANCE</span></div>
+<h2>Вход в рабочее пространство</h2>
+<p>Войдите под аккаунтом сотрудника, чтобы открыть общие данные компании.</p>
+<div class="field"><label for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@company.com"></div>
+<div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль"></div>
+<div class="actions"><button class="primary" onclick="login()">Войти</button><button onclick="registerAccount()">Создать аккаунт</button></div>
+<div id="authStatus">Для доступа используйте аккаунт, добавленный в компанию.</div>
+</div></div>
 <div class="app">
 <aside class="side">
   <div class="brand">◈ LOGI<span>FINANCE</span></div>
@@ -38,7 +54,7 @@ input,select,textarea{background:#0d1729;border:1px solid #30415d;color:var(--te
 <main>
 <header class="top">
  <div><div class="eyebrow">Финансовая система</div><h1 id="pageTitle">Обзор бизнеса</h1><div class="sub" id="pageSub">Ключевые показатели вашей логистической компании</div></div>
- <div class="actions"><select id="currencySelect" aria-label="Валюта отчётов" title="Валюта отображения" onchange="changeCurrency(this.value)">
+ <div class="actions"><span id="accountInfo"></span><button onclick="logout()">Выйти</button><select id="currencySelect" aria-label="Валюта отчётов" title="Валюта отображения" onchange="changeCurrency(this.value)">
   <option value="RUB">₽ RUB — рубль</option><option value="KZT">₸ KZT — тенге</option><option value="USD">$ USD — доллар</option><option value="UAH">₴ UAH — гривна</option><option value="EUR">€ EUR — евро</option><option value="GBP">£ GBP — фунт</option><option value="PLN">zł PLN — злотый</option><option value="CHF">CHF — франк</option><option value="TRY">₺ TRY — лира</option>
  </select><button onclick="exportJSON()">Резервная копия</button><button class="primary" onclick="openOrder()">＋ Новая заявка</button></div>
 </header>
@@ -162,7 +178,12 @@ input,select,textarea{background:#0d1729;border:1px solid #30415d;color:var(--te
  </div><div class="modal-actions"><button type="button" onclick="closeModal('partnerModal')">Отмена</button><button class="primary">Добавить</button></div></form>
  </div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://tfcoxnqjkzjttyjqhfhi.supabase.co";
+const SUPABASE_KEY="sb_publishable_Kp3_2hjZHBIHsIp4f2gCsw_VNNx7Fbv";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,companyId=null,remoteVersion=0,remoteReady=false,realtimeChannel=null,saveQueue=Promise.resolve();
 const KEY='logifinance_v1';
 const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>localDate(new Date());
@@ -180,7 +201,24 @@ data.taxSettings=data.taxSettings||{rate:0,base:'revenue'};data.taxSettings.rate
 if(!data.currency || !CURRENCIES[data.currency]) data.currency='KZT';
 // В старой версии RUB был валютой по умолчанию; переводим именно настройку по умолчанию на тенге.
 try{if(data.currency==='RUB' && !localStorage.getItem('logifinance_currency_user_selected')) data.currency='KZT'}catch(e){if(data.currency==='RUB')data.currency='KZT'}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));renderAll()}catch(e){alert('Не удалось сохранить данные в этом браузере. Скачайте резервную копию и освободите место в хранилище.');renderAll()}}
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));renderAll()}
+  catch(e){alert('Не удалось сохранить локальную резервную копию. Проверьте свободное место.');renderAll();return}
+  if(!remoteReady||!companyId)return;
+  const snapshot=JSON.parse(JSON.stringify(data));
+  saveQueue=saveQueue.then(async()=>{
+    const {data:result,error}=await sb.rpc('save_company_data',{target_company:companyId,new_payload:snapshot,expected_version:remoteVersion});
+    if(error){
+      if(String(error.message||'').includes('VERSION_CONFLICT')){
+        await reloadRemoteData();
+        alert('Другой сотрудник сохранил изменения раньше. Загружена последняя версия из облака. Проверьте изменения и повторите ввод, если нужно.');
+      }else alert('Не удалось сохранить данные в облако: '+error.message);
+      return;
+    }
+    const row=Array.isArray(result)?result[0]:result;
+    if(row&&row.version)remoteVersion=Number(row.version);
+  }).catch(err=>alert('Ошибка синхронизации: '+err.message));
+}
 const num=id=>Number(document.getElementById(id).value||0);
 const val=id=>document.getElementById(id).value.trim();
 function formatCurrency(n){const c=data.currency||'KZT';try{return new Intl.NumberFormat(CURRENCIES[c].locale,{style:'currency',currency:c,maximumFractionDigits:c==='KZT'||c==='RUB'?0:2}).format(n||0)}catch(e){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n||0)+' '+c}}
@@ -242,6 +280,71 @@ function syncMonthRollover(){const now=today();if(now!==observedDate){observedDa
 window.addEventListener('focus',syncMonthRollover);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncMonthRollover()});
 setInterval(syncMonthRollover,60000);
+
+function authMessage(message){const el=document.getElementById('authStatus');if(el)el.textContent=message}
+function normalizePayload(payload){
+ const fallback=load(); if(!payload||typeof payload!=='object')return fallback;
+ return {...fallback,...payload,orders:Array.isArray(payload.orders)?payload.orders:[],expenses:Array.isArray(payload.expenses)?payload.expenses:[],partners:Array.isArray(payload.partners)?payload.partners:[],companies:Array.isArray(payload.companies)&&payload.companies.length?payload.companies:fallback.companies};
+}
+async function login(){
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;
+ if(!email||!password){authMessage('Введите почту и пароль.');return}
+ authMessage('Выполняется вход…');
+ const {data:authData,error}=await sb.auth.signInWithPassword({email,password});
+ if(error){authMessage('Ошибка входа: '+error.message);return} await openWorkspace(authData.user);
+}
+async function registerAccount(){
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;
+ if(!email||password.length<8){authMessage('Введите почту и пароль не короче 8 символов.');return}
+ authMessage('Создаём аккаунт…');
+ const {data:authData,error}=await sb.auth.signUp({email,password});
+ if(error){authMessage('Ошибка регистрации: '+error.message);return}
+ if(!authData.session){authMessage('Аккаунт создан. Подтвердите почту по письму, затем войдите.');return}
+ await openWorkspace(authData.user);
+}
+async function openWorkspace(user){
+ currentUser=user; authMessage('Проверяем доступ к компании…');
+ const {data:membership,error:memberError}=await sb.from('company_members').select('company_id,role').eq('user_id',user.id).limit(1).maybeSingle();
+ if(memberError){authMessage('Не удалось проверить доступ: '+memberError.message);return}
+ if(!membership){await sb.auth.signOut();currentUser=null;authMessage('Этот аккаунт ещё не добавлен в компанию. Попросите владельца выдать доступ.');return}
+ companyId=membership.company_id;
+ const {data:company,error:companyError}=await sb.from('companies').select('name').eq('id',companyId).single();
+ if(companyError){authMessage('Не удалось загрузить компанию: '+companyError.message);return}
+ const {data:row,error:dataError}=await sb.from('app_data').select('payload,version').eq('company_id',companyId).single();
+ if(dataError){authMessage('Не удалось загрузить данные: '+dataError.message);return}
+ remoteVersion=Number(row.version||1);
+ const remotePayload=row.payload||{},remoteIsEmpty=!remotePayload||Object.keys(remotePayload).length===0;
+ if(remoteIsEmpty){
+   data=normalizePayload(load());
+   const hasLocal=data.orders.length||data.expenses.length||data.partners.length;
+   if(hasLocal){
+    const {data:saveResult,error:saveError}=await sb.rpc('save_company_data',{target_company:companyId,new_payload:data,expected_version:remoteVersion});
+    if(saveError){authMessage('Не удалось перенести локальные данные: '+saveError.message);return}
+    const saved=Array.isArray(saveResult)?saveResult[0]:saveResult;if(saved?.version)remoteVersion=Number(saved.version);
+   }
+ }else data=normalizePayload(remotePayload);
+ remoteReady=true; document.getElementById('authGate').style.display='none';
+ document.getElementById('accountInfo').textContent=user.email+' · '+company.name;
+ try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+ renderAll();
+ if(realtimeChannel)await sb.removeChannel(realtimeChannel);
+ realtimeChannel=sb.channel('company-data-'+companyId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_data',filter:'company_id=eq.'+companyId},payload=>{
+  const nextVersion=Number(payload.new.version||0);
+  if(nextVersion>remoteVersion){remoteVersion=nextVersion;data=normalizePayload(payload.new.payload);try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}renderAll()}
+ }).subscribe();
+}
+async function reloadRemoteData(){
+ const {data:row,error}=await sb.from('app_data').select('payload,version').eq('company_id',companyId).single();
+ if(error)return;remoteVersion=Number(row.version||remoteVersion);data=normalizePayload(row.payload);
+ try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}renderAll();
+}
+async function logout(){
+ remoteReady=false;companyId=null;currentUser=null;
+ if(realtimeChannel){await sb.removeChannel(realtimeChannel);realtimeChannel=null}
+ await sb.auth.signOut();document.getElementById('authGate').style.display='flex';authMessage('Вы вышли из рабочего пространства.');
+}
+sb.auth.getSession().then(({data})=>{if(data.session)openWorkspace(data.session.user)});
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){remoteReady=false;document.getElementById('authGate').style.display='flex'}});
 renderAll();
 </script>
 </body></html>
